@@ -69,13 +69,16 @@ jobs:
 
       - name: Post plan to PR
         uses: actions/github-script@v9.0.0
+        env:
+          PLAN_OUTPUT: ${{ steps.plan.outputs.stdout }}
+          WORKING_DIR: ${{ inputs.working-directory }}
         with:
           script: |
             github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: `Terraform plan for \`${{ inputs.working-directory }}\`:\n\`\`\`\n${{ steps.plan.outputs.stdout }}\n\`\`\``
+              body: `Terraform plan for \`${process.env.WORKING_DIR}\`:\n\`\`\`\n${process.env.PLAN_OUTPUT}\n\`\`\``
             })
 
       - name: Fail job if plan failed
