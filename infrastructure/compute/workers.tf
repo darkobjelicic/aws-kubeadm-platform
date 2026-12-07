@@ -7,6 +7,9 @@ resource "aws_instance" "worker" {
   vpc_security_group_ids = [data.terraform_remote_state.networking.outputs.worker_security_group_id]
   iam_instance_profile   = aws_iam_instance_profile.node_ssm.name
 
+  user_data                   = file("${path.module}/scripts/ssm-agent-init.sh")
+  user_data_replace_on_change = true
+
   metadata_options {
     http_tokens = "required"
   }
