@@ -1,10 +1,15 @@
 #!/bin/bash
 set -euxo pipefail
 
-if ! snap list amazon-ssm-agent >/dev/null 2>&1; then
-  snap install amazon-ssm-agent --classic
+if snap list amazon-ssm-agent >/dev/null 2>&1; then
+  snap remove amazon-ssm-agent
 fi
 
-systemctl stop snap.amazon-ssm-agent.amazon-ssm-agent.service || true
 rm -rf /var/lib/amazon/ssm/registration
-systemctl enable --now snap.amazon-ssm-agent.amazon-ssm-agent.service
+
+mkdir -p /tmp/ssm
+cd /tmp/ssm
+wget -q https://s3.eu-central-1.amazonaws.com/amazon-ssm-eu-central-1/latest/debian_arm64/amazon-ssm-agent.deb
+dpkg -i amazon-ssm-agent.deb
+
+systemctl enable --now amazon-ssm-agent
