@@ -48,7 +48,7 @@ resource "aws_iam_instance_profile" "nat_ssm" {
 
 resource "aws_instance" "cluster_nat" {
   ami                         = data.aws_ami.amazon_linux_arm64.id
-  instance_type               = "t4g.nano"
+  instance_type               = "t4g.micro"
   subnet_id                   = aws_subnet.cluster_public.id
   iam_instance_profile        = aws_iam_instance_profile.nat_ssm.name
   vpc_security_group_ids      = [aws_security_group.nat.id]
