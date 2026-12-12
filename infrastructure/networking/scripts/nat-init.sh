@@ -10,11 +10,16 @@ sysctl --system
 
 dnf install -y nftables
 
+# AWS Nitro instances use predictable network interface naming (ensX/enaX),
+# not the traditional eth0 - detect the actual primary interface instead of
+# hardcoding a name that may not exist.
+PRIMARY_IFACE=$(ip -o -4 route show to default | awk '{print $5}')
+
 cat <<EOF >> /etc/sysconfig/nftables.conf
 table ip nat {
     chain POSTROUTING{
         type nat hook postrouting priority 100;
-        oifname "eth0" masquerade
+        oifname "$PRIMARY_IFACE" masquerade
     }
 }
 EOF
