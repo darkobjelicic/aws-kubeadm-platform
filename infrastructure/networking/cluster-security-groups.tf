@@ -103,6 +103,78 @@ resource "aws_security_group" "nat" {
   }
 }
 
+resource "aws_vpc_security_group_ingress_rule" "control_plane_bgp_from_worker" {
+  security_group_id            = aws_security_group.control_plane.id
+  referenced_security_group_id = aws_security_group.worker.id
+  from_port                    = 179
+  to_port                      = 179
+  ip_protocol                  = "tcp"
+  description                  = "Calico BGP (BIRD) mesh from workers"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "control_plane_bgp_from_self" {
+  security_group_id            = aws_security_group.control_plane.id
+  referenced_security_group_id = aws_security_group.control_plane.id
+  from_port                    = 179
+  to_port                      = 179
+  ip_protocol                  = "tcp"
+  description                  = "Calico BGP (BIRD) mesh between control plane nodes"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_bgp_from_control_plane" {
+  security_group_id            = aws_security_group.worker.id
+  referenced_security_group_id = aws_security_group.control_plane.id
+  from_port                    = 179
+  to_port                      = 179
+  ip_protocol                  = "tcp"
+  description                  = "Calico BGP (BIRD) mesh from control plane"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_bgp_from_self" {
+  security_group_id            = aws_security_group.worker.id
+  referenced_security_group_id = aws_security_group.worker.id
+  from_port                    = 179
+  to_port                      = 179
+  ip_protocol                  = "tcp"
+  description                  = "Calico BGP (BIRD) mesh between worker nodes"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "control_plane_vxlan_from_worker" {
+  security_group_id            = aws_security_group.control_plane.id
+  referenced_security_group_id = aws_security_group.worker.id
+  from_port                    = 4789
+  to_port                      = 4789
+  ip_protocol                  = "udp"
+  description                  = "Calico VXLAN encapsulated pod traffic from workers"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "control_plane_vxlan_from_self" {
+  security_group_id            = aws_security_group.control_plane.id
+  referenced_security_group_id = aws_security_group.control_plane.id
+  from_port                    = 4789
+  to_port                      = 4789
+  ip_protocol                  = "udp"
+  description                  = "Calico VXLAN encapsulated pod traffic between control plane nodes"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_vxlan_from_control_plane" {
+  security_group_id            = aws_security_group.worker.id
+  referenced_security_group_id = aws_security_group.control_plane.id
+  from_port                    = 4789
+  to_port                      = 4789
+  ip_protocol                  = "udp"
+  description                  = "Calico VXLAN encapsulated pod traffic from control plane"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_vxlan_from_self" {
+  security_group_id            = aws_security_group.worker.id
+  referenced_security_group_id = aws_security_group.worker.id
+  from_port                    = 4789
+  to_port                      = 4789
+  ip_protocol                  = "udp"
+  description                  = "Calico VXLAN encapsulated pod traffic between worker nodes"
+}
+
 resource "aws_vpc_security_group_ingress_rule" "nat_from_control_plane" {
   security_group_id            = aws_security_group.nat.id
   referenced_security_group_id = aws_security_group.control_plane.id
