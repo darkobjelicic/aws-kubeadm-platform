@@ -18,58 +18,32 @@ resource "aws_security_group" "worker" {
   }
 }
 
-resource "aws_vpc_security_group_ingress_rule" "control_plane_api_from_worker" {
+resource "aws_vpc_security_group_ingress_rule" "control_plane_from_worker" {
   security_group_id            = aws_security_group.control_plane.id
   referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 6443
-  to_port                      = 6443
-  ip_protocol                  = "tcp"
-  description                  = "Kubernetes API server, reachable from workers"
+  ip_protocol                  = "-1"
+  description                  = "Allow all traffic from workers (cluster nodes fully trust each other: kube-apiserver, kubelet, and CNI control/data plane all need arbitrary ports)"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "control_plane_api_from_self" {
+resource "aws_vpc_security_group_ingress_rule" "control_plane_from_self" {
   security_group_id            = aws_security_group.control_plane.id
   referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 6443
-  to_port                      = 6443
-  ip_protocol                  = "tcp"
-  description                  = "Kubernetes API server, reachable from other control plane nodes (future HA join)"
+  ip_protocol                  = "-1"
+  description                  = "Allow all traffic between control plane nodes (future HA, same trust rationale as control_plane_from_worker)"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "control_plane_etcd" {
-  security_group_id            = aws_security_group.control_plane.id
-  referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 2379
-  to_port                      = 2380
-  ip_protocol                  = "tcp"
-  description                  = "etcd client/peer traffic between control plane nodes (future HA)"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "control_plane_kubelet" {
-  security_group_id            = aws_security_group.control_plane.id
-  referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 10250
-  to_port                      = 10250
-  ip_protocol                  = "tcp"
-  description                  = "Kubelet API, reached by the API server"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "worker_kubelet_from_control_plane" {
+resource "aws_vpc_security_group_ingress_rule" "worker_from_control_plane" {
   security_group_id            = aws_security_group.worker.id
   referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 10250
-  to_port                      = 10250
-  ip_protocol                  = "tcp"
-  description                  = "Kubelet API, reached by the API server for exec/logs/metrics"
+  ip_protocol                  = "-1"
+  description                  = "Allow all traffic from control plane (see control_plane_from_worker)"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "worker_nodeport" {
-  security_group_id = aws_security_group.worker.id
-  cidr_ipv4         = aws_vpc.cluster.cidr_block
-  from_port         = 30000
-  to_port           = 32767
-  ip_protocol       = "tcp"
-  description       = "NodePort service range, reachable from within the VPC"
+resource "aws_vpc_security_group_ingress_rule" "worker_from_self" {
+  security_group_id            = aws_security_group.worker.id
+  referenced_security_group_id = aws_security_group.worker.id
+  ip_protocol                  = "-1"
+  description                  = "Allow all traffic between worker nodes (see control_plane_from_worker)"
 }
 
 resource "aws_vpc_security_group_egress_rule" "control_plane_all" {
@@ -101,114 +75,6 @@ resource "aws_security_group" "nat" {
   tags = {
     Name = "kubeadm-platform-nat"
   }
-}
-
-resource "aws_vpc_security_group_ingress_rule" "control_plane_bgp_from_worker" {
-  security_group_id            = aws_security_group.control_plane.id
-  referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 179
-  to_port                      = 179
-  ip_protocol                  = "tcp"
-  description                  = "Calico BGP (BIRD) mesh from workers"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "control_plane_bgp_from_self" {
-  security_group_id            = aws_security_group.control_plane.id
-  referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 179
-  to_port                      = 179
-  ip_protocol                  = "tcp"
-  description                  = "Calico BGP (BIRD) mesh between control plane nodes"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "worker_bgp_from_control_plane" {
-  security_group_id            = aws_security_group.worker.id
-  referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 179
-  to_port                      = 179
-  ip_protocol                  = "tcp"
-  description                  = "Calico BGP (BIRD) mesh from control plane"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "worker_bgp_from_self" {
-  security_group_id            = aws_security_group.worker.id
-  referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 179
-  to_port                      = 179
-  ip_protocol                  = "tcp"
-  description                  = "Calico BGP (BIRD) mesh between worker nodes"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "control_plane_vxlan_from_worker" {
-  security_group_id            = aws_security_group.control_plane.id
-  referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 4789
-  to_port                      = 4789
-  ip_protocol                  = "udp"
-  description                  = "Calico VXLAN encapsulated pod traffic from workers"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "control_plane_vxlan_from_self" {
-  security_group_id            = aws_security_group.control_plane.id
-  referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 4789
-  to_port                      = 4789
-  ip_protocol                  = "udp"
-  description                  = "Calico VXLAN encapsulated pod traffic between control plane nodes"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "worker_vxlan_from_control_plane" {
-  security_group_id            = aws_security_group.worker.id
-  referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 4789
-  to_port                      = 4789
-  ip_protocol                  = "udp"
-  description                  = "Calico VXLAN encapsulated pod traffic from control plane"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "worker_vxlan_from_self" {
-  security_group_id            = aws_security_group.worker.id
-  referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 4789
-  to_port                      = 4789
-  ip_protocol                  = "udp"
-  description                  = "Calico VXLAN encapsulated pod traffic between worker nodes"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "control_plane_typha_from_worker" {
-  security_group_id            = aws_security_group.control_plane.id
-  referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 5473
-  to_port                      = 5473
-  ip_protocol                  = "tcp"
-  description                  = "Calico Typha from workers"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "control_plane_typha_from_self" {
-  security_group_id            = aws_security_group.control_plane.id
-  referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 5473
-  to_port                      = 5473
-  ip_protocol                  = "tcp"
-  description                  = "Calico Typha between control plane nodes"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "worker_typha_from_control_plane" {
-  security_group_id            = aws_security_group.worker.id
-  referenced_security_group_id = aws_security_group.control_plane.id
-  from_port                    = 5473
-  to_port                      = 5473
-  ip_protocol                  = "tcp"
-  description                  = "Calico Typha from control plane"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "worker_typha_from_self" {
-  security_group_id            = aws_security_group.worker.id
-  referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 5473
-  to_port                      = 5473
-  ip_protocol                  = "tcp"
-  description                  = "Calico Typha between worker nodes"
 }
 
 resource "aws_vpc_security_group_ingress_rule" "nat_from_control_plane" {
