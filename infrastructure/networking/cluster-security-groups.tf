@@ -175,6 +175,42 @@ resource "aws_vpc_security_group_ingress_rule" "worker_vxlan_from_self" {
   description                  = "Calico VXLAN encapsulated pod traffic between worker nodes"
 }
 
+resource "aws_vpc_security_group_ingress_rule" "control_plane_typha_from_worker" {
+  security_group_id            = aws_security_group.control_plane.id
+  referenced_security_group_id = aws_security_group.worker.id
+  from_port                    = 5473
+  to_port                      = 5473
+  ip_protocol                  = "tcp"
+  description                  = "Calico Typha from workers"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "control_plane_typha_from_self" {
+  security_group_id            = aws_security_group.control_plane.id
+  referenced_security_group_id = aws_security_group.control_plane.id
+  from_port                    = 5473
+  to_port                      = 5473
+  ip_protocol                  = "tcp"
+  description                  = "Calico Typha between control plane nodes"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_typha_from_control_plane" {
+  security_group_id            = aws_security_group.worker.id
+  referenced_security_group_id = aws_security_group.control_plane.id
+  from_port                    = 5473
+  to_port                      = 5473
+  ip_protocol                  = "tcp"
+  description                  = "Calico Typha from control plane"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_typha_from_self" {
+  security_group_id            = aws_security_group.worker.id
+  referenced_security_group_id = aws_security_group.worker.id
+  from_port                    = 5473
+  to_port                      = 5473
+  ip_protocol                  = "tcp"
+  description                  = "Calico Typha between worker nodes"
+}
+
 resource "aws_vpc_security_group_ingress_rule" "nat_from_control_plane" {
   security_group_id            = aws_security_group.nat.id
   referenced_security_group_id = aws_security_group.control_plane.id
